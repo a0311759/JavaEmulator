@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java Online Compiler Documentation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head><body class="doc">
+<header class="top">
+  <h1>Java Online Compiler</h1>
+  <nav><a href="index.html">Compiler</a><a href="documentation.html" aria-current="page">Documentation</a></nav>
+  <a class="btn" href="index.html">Open the compiler</a>
+</header>
+<main>
+<h2 id="overview">How this works</h2>
+<p>This site compiles Java to JavaScript inside your browser, runs it in a background worker and prints the result in a console. Nothing is uploaded and there is no server. It supports the everyday Java language (classes, interfaces, inheritance, generics, enums, records, lambdas, switch expressions, exceptions) and the commonly used parts of the standard library.</p>
+<ul class="toc">
+  <li><a href="#using">Using the page</a></li><li><a href="#tutorial">Tutorial</a></li><li><a href="#library">Library reference</a></li>
+  <li><a href="#unsupported">Differences from real Java</a></li><li><a href="#limits">Limits</a></li><li><a href="#errors">Errors</a></li><li><a href="#files">Files</a></li>
+</ul>
+
+<h2 id="using">Using the page</h2>
+<ul>
+<li>Choose an example or write code, then press <b>Run</b> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. <b>Stop</b> cancels a program that never ends.</li>
+<li>Write a single file. One class must contain <code>public static void main(String[] args)</code>; other classes, interfaces, enums and records may sit beside it in the same file. <code>package</code> and <code>import</code> lines are accepted and ignored.</li>
+<li>When the program reads from <code>System.in</code> an input line appears in the console. Type and press <kbd>Enter</kbd> or <b>Send</b>. <b>End input</b> (<kbd>Ctrl</kbd>+<kbd>D</kbd>) signals end of input.</li>
+<li><b>Open .java</b>, <b>Download Main.java</b> and <b>Download output</b> move code and results in and out. Your code is kept in the browser tab (session storage) and returns if the tab reloads.</li>
+</ul>
+<p class="note">A browser cannot pause a running program. After each line you send, the program restarts from the top and your earlier answers are replayed, so keep programs that read input free of side effects other than printing. Output is limited to 400 KB per run.</p>
+
+<h2 id="tutorial">Java tutorial</h2>
+<p>Each example is a complete program. Copy it into the editor and press Run. The output shown was produced by this compiler.</p>
+<h3 id="t-hello">1. Hello, World</h3>
+<p>A Java program is a class with <code>public static void main(String[] args)</code>. Write one file; <code>import</code> lines are accepted and ignored (the library is always available).</p>
+<pre class="ex"><code>public class Main {
+    public static void main(String[] args) {
+        System.out.println(&quot;Hello, World!&quot;);
+        System.out.print(&quot;No newline, &quot;);
+        System.out.println(&quot;then a newline.&quot;);
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>Hello, World!
+No newline, then a newline.
+</code></pre>
+
+<h3 id="t-types">2. Variables and types</h3>
+<p><code>int</code> and <code>long</code> wrap around on overflow like real Java. Dividing two <code>int</code> values drops the fraction. <code>var</code> infers the type.</p>
+<pre class="ex"><code>public class Main {
+    public static void main(String[] args) {
+        int a = 7, b = 2;
+        long big = 1L &lt;&lt; 40;
+        double d = a / b;
+        double e = a / 2.0;
+        char c = &#x27;A&#x27;;
+        boolean ok = a &gt; b;
+        var s = &quot;text&quot;;
+        int ov = Integer.MAX_VALUE; ov++;
+        System.out.println(a / b + &quot; &quot; + a % b + &quot; &quot; + d + &quot; &quot; + e);
+        System.out.println(big + &quot; &quot; + ov + &quot; &quot; + (char)(c + 1) + &quot; &quot; + ok + &quot; &quot; + s.length());
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>3 1 3.0 3.5
+1099511627776 -2147483648 B true 4
+</code></pre>
+
+<h3 id="t-ctl">3. Control flow</h3>
+<p><code>if</code>, <code>for</code>, enhanced <code>for</code>, <code>while</code>, <code>do</code>, labeled <code>break</code>/<code>continue</code>, the classic <code>switch</code> and the arrow-style <code>switch</code> (statement and expression).</p>
+<pre class="ex"><code>public class Main {
+    public static void main(String[] args) {
+        for (int i = 1; i &lt;= 3; i++) System.out.print(i + &quot; &quot;);
+        System.out.println();
+        outer:
+        for (int i = 0; i &lt; 3; i++)
+            for (int j = 0; j &lt; 3; j++) {
+                if (j == 2) continue outer;
+                if (i == 2) break outer;
+                System.out.print(i + &quot;&quot; + j + &quot; &quot;);
+            }
+        System.out.println();
+        int day = 3;
+        String kind = switch (day) {
+            case 1, 7 -&gt; &quot;weekend&quot;;
+            case 2, 3, 4, 5, 6 -&gt; &quot;weekday&quot;;
+            default -&gt; &quot;?&quot;;
+        };
+        System.out.println(kind);
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>1 2 3 
+00 01 10 11 
+weekday
+</code></pre>
+
+<h3 id="t-str">4. Strings and StringBuilder</h3>
+<pre class="ex"><code>public class Main {
+    public static void main(String[] args) {
+        String s = &quot;Hello, World&quot;;
+        System.out.println(s.length() + &quot; &quot; + s.charAt(1) + &quot; &quot; + s.substring(7) + &quot; &quot; + s.indexOf(&quot;World&quot;));
+        System.out.println(s.toUpperCase() + &quot; &quot; + s.replace(&#x27;l&#x27;, &#x27;L&#x27;) + &quot; &quot; + s.contains(&quot;lo&quot;));
+        System.out.println(String.join(&quot;-&quot;, &quot;a&quot;, &quot;b&quot;, &quot;c&quot;) + &quot; &quot; + &quot;a,b,c&quot;.split(&quot;,&quot;).length);
+        System.out.println(String.format(&quot;%5d|%-6s|%.3f|%08.2f|%x&quot;, 42, &quot;ab&quot;, Math.PI, 3.14159, 255));
+        StringBuilder sb = new StringBuilder();
+        for (char ch : &quot;abc&quot;.toCharArray()) sb.append(ch).append(&#x27;-&#x27;);
+        sb.setLength(sb.length() - 1);
+        System.out.println(sb.reverse() + &quot; &quot; + &quot;abc&quot;.equals(&quot;abc&quot;) + &quot; &quot; + &quot;b&quot;.compareTo(&quot;a&quot;));
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>12 e World 7
+HELLO, WORLD HeLLo, WorLd true
+a-b-c 3
+   42|ab    |3.142|00003.14|ff
+c-b-a true 1
+</code></pre>
+
+<h3 id="t-arr">5. Arrays</h3>
+<pre class="ex"><code>public class Main {
+    public static void main(String[] args) {
+        int[] a = {5, 3, 1, 4};
+        Arrays.sort(a);
+        System.out.println(Arrays.toString(a) + &quot; length=&quot; + a.length);
+        int[][] grid = new int[2][3];
+        grid[1][2] = 7;
+        System.out.println(Arrays.deepToString(grid));
+        int[] filled = new int[4];
+        Arrays.fill(filled, 9);
+        System.out.println(Arrays.toString(filled) + &quot; &quot; + Arrays.toString(Arrays.copyOf(a, 6)));
+        String[] names = {&quot;bob&quot;, &quot;al&quot;};
+        Arrays.sort(names);
+        System.out.println(String.join(&quot;,&quot;, names));
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>[1, 3, 4, 5] length=4
+[[0, 0, 0], [0, 0, 7]]
+[9, 9, 9, 9] [1, 3, 4, 5, 0, 0]
+al,bob
+</code></pre>
+
+<h3 id="t-cls">6. Classes, interfaces and inheritance</h3>
+<p>Fields, constructors, <code>static</code> members, <code>abstract</code> classes, interfaces (with <code>default</code> methods), <code>extends</code>/<code>implements</code>, <code>super(...)</code>, <code>toString</code>/<code>equals</code>/<code>hashCode</code>, generics and <code>static</code> nested classes.</p>
+<pre class="ex"><code>import java.util.*;
+
+interface Shape {
+    double area();
+    String name();
+}
+
+abstract class Base implements Shape {
+    public String toString() {
+        return String.format(&quot;%s with area %.2f&quot;, name(), area());
+    }
+}
+
+class Circle extends Base {
+    private final double r;
+    Circle(double r) { this.r = r; }
+    public double area() { return Math.PI * r * r; }
+    public String name() { return &quot;Circle&quot;; }
+}
+
+class Rect extends Base {
+    private final double w, h;
+    Rect(double w, double h) { this.w = w; this.h = h; }
+    public double area() { return w * h; }
+    public String name() { return &quot;Rectangle&quot;; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List&lt;Shape&gt; shapes = new ArrayList&lt;&gt;();
+        shapes.add(new Circle(1.5));
+        shapes.add(new Rect(2, 3));
+        for (Shape s : shapes) System.out.println(s);
+        try {
+            Object o = shapes.get(5);
+        } catch (IndexOutOfBoundsException e) {
+            System.out.println(&quot;Caught: &quot; + e.getMessage());
+        }
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>Circle with area 7.07
+Rectangle with area 6.00
+Caught: Index 5 out of bounds for length 2
+</code></pre>
+
+<h3 id="t-enum">7. Enums, records and pattern matching</h3>
+<p>Enums with fields, constructors and methods, <code>values()</code>, <code>ordinal()</code>, <code>name()</code>; records with automatic accessors, <code>equals</code> and <code>toString</code>; <code>instanceof</code> patterns.</p>
+<pre class="ex"><code>import java.util.*;
+
+enum Level {
+    LOW(1), MID(5), HIGH(10);
+    private final int weight;
+    Level(int w) { weight = w; }
+    int weight() { return weight; }
+}
+
+record Point(int x, int y) {
+    double dist() { return Math.sqrt(x * x + y * y); }
+}
+
+public class Main {
+    static String describe(Object o) {
+        if (o instanceof Point p) return &quot;point &quot; + p.x() + &quot;,&quot; + p.y();
+        if (o instanceof Integer i) return &quot;int &quot; + i;
+        return &quot;other&quot;;
+    }
+
+    public static void main(String[] args) {
+        for (Level l : Level.values()) System.out.println(l + &quot; &quot; + l.ordinal() + &quot; &quot; + l.weight());
+        Point p = new Point(3, 4);
+        System.out.println(p + &quot; dist=&quot; + p.dist());
+        System.out.println(describe(p) + &quot;; &quot; + describe(42) + &quot;; &quot; + describe(&quot;x&quot;));
+        int day = 3;
+        String name = switch (day) {
+            case 1, 7 -&gt; &quot;weekend&quot;;
+            case 2, 3, 4, 5, 6 -&gt; &quot;weekday&quot;;
+            default -&gt; &quot;?&quot;;
+        };
+        System.out.println(name);
+        long fact = 1;
+        for (int i = 2; i &lt;= 15; i++) fact *= i;
+        System.out.println(&quot;15! = &quot; + fact);
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>LOW 0 1
+MID 1 5
+HIGH 2 10
+Point[x=3, y=4] dist=5.0
+point 3,4; int 42; other
+weekday
+15! = 1307674368000
+</code></pre>
+
+<h3 id="t-col">8. Collections</h3>
+<p><code>ArrayList</code>, <code>LinkedList</code>, <code>ArrayDeque</code>/<code>Deque</code>/<code>Queue</code>, <code>Stack</code>, <code>HashMap</code>, <code>TreeMap</code>, <code>LinkedHashMap</code>, <code>HashSet</code>, <code>TreeSet</code>, <code>PriorityQueue</code>, <code>Collections</code> and <code>Arrays</code> helpers. Printing a collection uses the Java format.</p>
+<pre class="ex"><code>public class Main {
+    public static void main(String[] args) {
+        List&lt;Integer&gt; list = new ArrayList&lt;&gt;(List.of(4, 2, 9));
+        list.add(7); list.add(0, 1);
+        Collections.sort(list);
+        System.out.println(list + &quot; &quot; + list.size() + &quot; &quot; + list.get(2) + &quot; &quot; + list.contains(9));
+        Map&lt;String, Integer&gt; m = new TreeMap&lt;&gt;();
+        for (String w : &quot;to be or not to be&quot;.split(&quot; &quot;)) m.merge(w, 1, Integer::sum);
+        System.out.println(m);
+        for (Map.Entry&lt;String, Integer&gt; e : m.entrySet()) System.out.print(e.getKey() + &quot;:&quot; + e.getValue() + &quot; &quot;);
+        System.out.println();
+        Set&lt;Integer&gt; set = new HashSet&lt;&gt;(List.of(3, 1, 2, 3));
+        System.out.println(set.size() + &quot; &quot; + set.contains(2));
+        Deque&lt;Integer&gt; dq = new ArrayDeque&lt;&gt;();
+        dq.push(1); dq.push(2); dq.addLast(3);
+        System.out.println(dq + &quot; &quot; + dq.pop() + &quot; &quot; + dq.pollLast());
+        PriorityQueue&lt;Integer&gt; pq = new PriorityQueue&lt;&gt;(Collections.reverseOrder());
+        pq.add(3); pq.add(9); pq.add(1);
+        System.out.println(pq.poll() + &quot; &quot; + pq.peek());
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>[1, 2, 4, 7, 9] 5 4 true
+{be=2, not=1, or=1, to=2}
+be:2 not:1 or:1 to:2 
+3 true
+[2, 1, 3] 2 3
+9 3
+</code></pre>
+
+<h3 id="t-lam">9. Lambdas, functional interfaces and streams</h3>
+<p><code>Function</code>, <code>BiFunction</code>, <code>Supplier</code>, <code>Consumer</code>, <code>Predicate</code>, <code>Runnable</code>, <code>Comparator</code>, method references like <code>Integer::sum</code> and <code>System.out::println</code>, and simple stream pipelines.</p>
+<pre class="ex"><code>public class Main {
+    public static void main(String[] args) {
+        Function&lt;Integer, Integer&gt; sq = x -&gt; x * x;
+        BiFunction&lt;Integer, Integer, Integer&gt; add = (a, b) -&gt; a + b;
+        Supplier&lt;String&gt; sup = () -&gt; &quot;hi&quot;;
+        Predicate&lt;Integer&gt; even = n -&gt; n % 2 == 0;
+        System.out.println(sq.apply(7) + &quot; &quot; + add.apply(2, 3) + &quot; &quot; + sup.get() + &quot; &quot; + even.test(4));
+        List&lt;Integer&gt; nums = new ArrayList&lt;&gt;();
+        for (int i = 1; i &lt;= 10; i++) nums.add(i);
+        System.out.println(nums.stream().filter(n -&gt; n % 2 == 0).map(n -&gt; n * n).collect(Collectors.toList()));
+        System.out.println(nums.stream().mapToInt(n -&gt; n).sum() + &quot; &quot; + nums.stream().count());
+        List&lt;String&gt; names = new ArrayList&lt;&gt;(List.of(&quot;christine&quot;, &quot;al&quot;, &quot;bob&quot;));
+        names.sort((x, y) -&gt; x.length() - y.length());
+        names.forEach(System.out::println);
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>49 5 hi true
+[4, 16, 36, 64, 100]
+55 10
+al
+bob
+christine
+</code></pre>
+
+<h3 id="t-exc">10. Exceptions</h3>
+<p><code>try</code>/<code>catch</code>/<code>finally</code>, multi-catch, custom exceptions, <code>throw</code>. An uncaught exception prints <code>Exception in thread "main" ...</code> in red and the program exits with code 1.</p>
+<pre class="ex"><code>class InsufficientFunds extends RuntimeException {
+    final int missing;
+    InsufficientFunds(String m, int missing) { super(m); this.missing = missing; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        try { int[] a = new int[2]; System.out.println(a[5]); }
+        catch (ArrayIndexOutOfBoundsException e) { System.out.println(&quot;Caught: &quot; + e.getMessage()); }
+        try { int z = 0; System.out.println(10 / z); }
+        catch (ArithmeticException e) { System.out.println(&quot;Caught: &quot; + e.getMessage()); }
+        try { Integer.parseInt(&quot;abc&quot;); }
+        catch (NumberFormatException e) { System.out.println(e.getMessage()); }
+        try { throw new InsufficientFunds(&quot;need more&quot;, 5); }
+        catch (InsufficientFunds e) { System.out.println(e.getMessage() + &quot; &quot; + e.missing); }
+        finally { System.out.println(&quot;finally runs&quot;); }
+        Object o = null;
+        System.out.println(o.toString());
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>Caught: Index 5 out of bounds for length 2
+Caught: / by zero
+For input string: &quot;abc&quot;
+need more 5
+finally runs
+null
+</code></pre>
+
+<h3 id="t-in">11. Reading input</h3>
+<p>When the program waits for input, a line box appears in the console. <code>Scanner</code> (<code>next</code>, <code>nextInt</code>, <code>nextLong</code>, <code>nextDouble</code>, <code>nextLine</code>, <code>hasNext*</code>) and <code>BufferedReader.readLine()</code> both work.</p>
+<pre class="ex"><code>import java.util.Scanner;
+
+// Scanner reads from the console below; the program pauses until you type a line.
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print(&quot;Your name: &quot;);
+        String name = sc.nextLine();
+        System.out.print(&quot;Two numbers: &quot;);
+        int a = sc.nextInt();
+        int b = sc.nextInt();
+        System.out.println(&quot;Hello, &quot; + name + &quot;! &quot; + a + &quot; + &quot; + b + &quot; = &quot; + (a + b));
+    }
+}
+</code></pre>
+<p class="lbl">Output (input: <code>Ann ⏎ 3 4 ⏎ </code>):</p>
+<pre class="out"><code>Your name: Two numbers: Hello, Ann! 3 + 4 = 7
+</code></pre>
+
+<h3 id="t-misc">12. Math and numbers</h3>
+<pre class="ex"><code>public class Main {
+    public static void main(String[] args) {
+        System.out.println(Math.sqrt(16) + &quot; &quot; + Math.pow(2, 10) + &quot; &quot; + Math.round(2.5) + &quot; &quot; + Math.floor(-1.5) + &quot; &quot; + Math.abs(-3));
+        System.out.println(Math.max(3, 7) + &quot; &quot; + Math.floorMod(-7, 3) + &quot; &quot; + Integer.MAX_VALUE + &quot; &quot; + Long.MAX_VALUE);
+        System.out.println(1.0 / 3 + &quot; &quot; + 100.0 + &quot; &quot; + 1e10 + &quot; &quot; + 0.00001 + &quot; &quot; + (float) 1.1);
+        System.out.println(Integer.toBinaryString(10) + &quot; &quot; + Integer.toHexString(255) + &quot; &quot; + Integer.compare(3, 5) + &quot; &quot; + Character.isDigit(&#x27;7&#x27;));
+    }
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>4.0 1024.0 3 -2.0 3
+7 2 2147483647 9223372036854775807
+0.3333333333333333 100.0 1.0E10 1.0E-5 1.1
+1010 ff -1 true
+</code></pre>
+
+
+<h2 id="library">Library reference</h2>
+<h3>Available</h3>
+<table>
+<tr><th>Area</th><th>What works</th></tr>
+<tr><td><code>System</code></td><td><code>out.println/print/printf/format</code>, <code>err.println/print</code>, <code>in</code> (through Scanner / BufferedReader), <code>exit</code>, <code>currentTimeMillis</code>, <code>nanoTime</code>, <code>arraycopy</code>, <code>lineSeparator</code></td></tr>
+<tr><td><code>String</code></td><td><code>length</code>, <code>charAt</code>, <code>substring</code>, <code>indexOf</code>, <code>lastIndexOf</code>, <code>contains</code>, <code>startsWith</code>, <code>endsWith</code>, <code>equals</code>, <code>equalsIgnoreCase</code>, <code>compareTo</code>, <code>toUpperCase</code>, <code>toLowerCase</code>, <code>trim</code>, <code>strip</code>, <code>isEmpty</code>, <code>isBlank</code>, <code>replace</code>, <code>replaceAll</code>, <code>split</code>, <code>toCharArray</code>, <code>repeat</code>, <code>matches</code>, <code>String.valueOf</code>, <code>String.format</code>, <code>String.join</code></td></tr>
+<tr><td><code>StringBuilder</code></td><td><code>append</code>, <code>insert</code>, <code>reverse</code>, <code>deleteCharAt</code>, <code>delete</code>, <code>setCharAt</code>, <code>setLength</code>, <code>length</code>, <code>charAt</code>, <code>indexOf</code>, <code>substring</code>, <code>toString</code></td></tr>
+<tr><td><code>Math</code></td><td><code>abs</code>, <code>max</code>, <code>min</code>, <code>pow</code>, <code>sqrt</code>, <code>cbrt</code>, <code>floor</code>, <code>ceil</code>, <code>round</code>, <code>floorMod</code>, <code>floorDiv</code>, <code>log</code>, <code>log10</code>, <code>exp</code>, trigonometry, <code>hypot</code>, <code>random</code>, <code>PI</code>, <code>E</code></td></tr>
+<tr><td>Wrappers</td><td><code>Integer</code>, <code>Long</code>, <code>Double</code>, <code>Boolean</code>, <code>Character</code>: <code>parseXxx</code>, <code>valueOf</code>, <code>toString</code>, <code>compare</code>, <code>MAX_VALUE</code>, <code>MIN_VALUE</code>, <code>toBinaryString</code>, <code>toHexString</code>, <code>bitCount</code>, <code>Character.isDigit/isLetter/isUpperCase/...</code></td></tr>
+<tr><td>Lists, queues</td><td><code>ArrayList</code>, <code>LinkedList</code>, <code>Vector</code>, <code>ArrayDeque</code>, <code>Deque</code>, <code>Queue</code>, <code>Stack</code>, <code>PriorityQueue</code> (with a comparator or <code>Collections.reverseOrder()</code>): add, get, set, remove, size, isEmpty, contains, indexOf, sort, push, pop, peek, poll, offer, addFirst/Last, removeFirst/Last, subList, addAll, removeIf, forEach</td></tr>
+<tr><td>Maps, sets</td><td><code>HashMap</code>, <code>LinkedHashMap</code>, <code>TreeMap</code>, <code>HashSet</code>, <code>LinkedHashSet</code>, <code>TreeSet</code>: put, get, getOrDefault, containsKey, remove, keySet, values, entrySet, merge, computeIfAbsent, putIfAbsent, firstKey, lastKey, floor/ceiling, first, last</td></tr>
+<tr><td>Helpers</td><td><code>Arrays</code> (toString, deepToString, sort, fill, asList, copyOf, copyOfRange, equals, binarySearch), <code>Collections</code> (sort, reverse, shuffle, swap, max, min, frequency, nCopies, unmodifiableXxx), <code>Objects</code> (equals, hash, requireNonNull, isNull, toString), <code>List.of</code>, <code>Set.of</code>, <code>Map.of</code></td></tr>
+<tr><td>Functional</td><td><code>Function</code>, <code>BiFunction</code>, <code>Supplier</code>, <code>Consumer</code>, <code>BiConsumer</code>, <code>Predicate</code>, <code>UnaryOperator</code>, <code>BinaryOperator</code>, <code>Comparator</code>, <code>Runnable</code>, <code>Callable</code>, lambdas, method references</td></tr>
+<tr><td>Streams</td><td><code>stream()</code> then <code>filter</code>, <code>map</code>, <code>mapToInt</code>, <code>sorted()</code>, <code>distinct</code>, <code>limit</code>, <code>skip</code>, <code>sum</code>, <code>count</code>, <code>max</code>, <code>min</code>, <code>average</code>, <code>anyMatch</code>, <code>allMatch</code>, <code>reduce</code>, <code>forEach</code>, <code>collect(Collectors.toList())</code>, <code>toList()</code>, <code>IntStream.range/rangeClosed</code></td></tr>
+<tr><td>Input</td><td><code>Scanner(System.in)</code>: next, nextInt, nextLong, nextDouble, nextBoolean, nextLine, hasNext, hasNextInt, hasNextLine; <code>BufferedReader(new InputStreamReader(System.in)).readLine()</code></td></tr>
+<tr><td>Exceptions</td><td><code>Exception</code>, <code>RuntimeException</code>, <code>IllegalArgumentException</code>, <code>IllegalStateException</code>, <code>ArithmeticException</code>, <code>NullPointerException</code>, <code>ArrayIndexOutOfBoundsException</code>, <code>IndexOutOfBoundsException</code>, <code>NumberFormatException</code>, <code>ClassCastException</code>, <code>UnsupportedOperationException</code>, <code>NoSuchElementException</code>, <code>IOException</code>; <code>getMessage</code>, <code>getCause</code>, <code>printStackTrace</code></td></tr>
+</table>
+<h3>Not available</h3>
+<table>
+<tr><th>Area</th><th>Notes</th></tr>
+<tr><td>Real threads</td><td><code>Thread</code>, <code>ExecutorService</code>, <code>synchronized</code> blocks, <code>java.util.concurrent</code> are not supported (the program is single threaded).</td></tr>
+<tr><td>Files and network</td><td><code>java.io.File</code>, <code>java.nio</code>, sockets, <code>URL</code>, reflection, JDBC, Swing/AWT.</td></tr>
+<tr><td>Streams, advanced</td><td><code>Collectors.groupingBy</code>, <code>toMap</code>, <code>joining</code>, <code>flatMap</code> pipelines on arrays (<code>Arrays.stream</code>), <code>Optional</code> chains, <code>Comparator.comparing(...)</code> factories.</td></tr>
+<tr><td>Date and time</td><td><code>java.time</code>, <code>Date</code>, <code>Calendar</code>, <code>LocalDate</code>.</td></tr>
+<tr><td>Other</td><td><code>BigInteger</code>/<code>BigDecimal</code>, <code>Random</code> with Java's exact sequence, <code>String.chars()</code>, text blocks, <code>var</code> in lambdas, annotations (they are ignored).</td></tr>
+</table>
+
+<h2 id="unsupported">Differences from real Java</h2>
+<ul>
+<li><b>Anonymous and inner classes.</b> <code>new Interface() { ... }</code> and non-static inner classes that use the outer object's fields are not supported. Use lambdas and <code>static</code> nested classes.</li>
+<li><b>HashMap / HashSet order.</b> Iteration follows insertion order, not Java's hash order. Use <code>TreeMap</code>/<code>TreeSet</code> for sorted order.</li>
+<li><b>Declared interface types.</b> Declare a sorted collection with its real type (<code>TreeMap&lt;K,V&gt; m = new TreeMap&lt;&gt;()</code>) when passing it to methods; <code>Map m = new TreeMap&lt;&gt;()</code> in a local declaration works.</li>
+<li><b>Doubles inside untyped contexts.</b> A whole-number double that has lost its static type (for example inside a raw <code>List&lt;Object&gt;</code>) prints without <code>.0</code>.</li>
+<li><b>Boxed numbers.</b> <code>Integer</code>, <code>Long</code> and <code>Double</code> behave like primitives that may be <code>null</code>; the Integer cache and <code>==</code> identity quirks are not reproduced. Strings compare by value with <code>==</code>.</li>
+<li><b>Fall-through</b> in classic <code>switch</code> (a <code>case</code> without <code>break</code>) is reported as a compile error. Use stacked labels or arrow-style cases.</li>
+<li><b>list.remove(x)</b> with an <code>int</code> removes by index; wrap with <code>Integer.valueOf(x)</code> to remove by value.</li>
+<li><b>Rich enums</b> with constant-specific bodies, instance initializer blocks, <code>int a[]</code> declarators in some positions, and interfaces implemented by both a lambda and a class are not supported.</li>
+<li>Exception class names printed by uncaught errors are mapped to the usual <code>java.lang</code> names; stack traces show only <code>at Main.main(Main.java)</code>.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul><li>Output is capped at 400 KB per run; a program is stopped after a time limit; very deep recursion ends with <code>StackOverflowError</code>.</li><li>All code must be in one file.</li></ul>
+
+<h2 id="errors">Errors</h2>
+<p>Compile errors are shown in the console as <code>Main.java:LINE: error MESSAGE</code>. The messages come from the underlying compiler, so some wording follows C# conventions (for example <code>CS0103: The name 'x' does not exist in the current context</code> means an unknown variable). Runtime errors print <code>Exception in thread "main" ...</code> and the exit code is 1.</p>
+
+<h2 id="files">Files</h2>
+<p><code>index.html</code>, <code>style.css</code>, <code>app.js</code>, <code>worker.js</code> and <code>cc.js</code> (the compiler and runtime) are all you need; place them in one folder and open <code>index.html</code>. <code>build.sh</code> rebuilds <code>cc.js</code> from <code>src/</code>.</p>
+</main>
+</body></html>
